@@ -215,6 +215,14 @@ describe('Form', () => {
       expect(out).toContain('label="Tax ID №"')
     })
 
+    // A domain type is often shared with an API, so the form's annotations must stay out of
+    // the JSON Schema Effect generates from it.
+    it('keeps its annotations out of the JSON Schema', () => {
+      const doc = Schema.toJsonSchemaDocument(Schema.Struct({ taxId: TaxId }))
+      expect(JSON.stringify(doc)).not.toContain('effect-form')
+      expect(JSON.stringify(doc)).toContain('"taxId"')
+    })
+
     it('passes the whole tree through the struct template', () => {
       expect(draw().startsWith('<form>')).toBe(true)
       expect(draw().endsWith('</>')).toBe(true)

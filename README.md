@@ -20,8 +20,8 @@ wants and how they are arranged.
 npm install effect-form effect
 ```
 
-`effect` is a peer dependency (`~4.0.0 || ~4.1.0`). The package is ESM only, like Effect 4,
-and needs Node `^20.19.0 || >=22.12.0`.
+`effect` is a peer dependency (`^4.0.0`). The package is ESM only, like Effect 4, and needs
+Node `^20.19.0 || >=22.12.0`.
 
 ## A domain type — defined once
 

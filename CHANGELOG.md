@@ -17,6 +17,16 @@ While the major version is `0`, a minor bump may carry a breaking change.
 - `Validation.fromParseError` is now `Validation.fromSchemaError`, after the
   `Schema.SchemaError` it takes; Effect 4 has no `ParseError`. The old name is gone.
 
+### Changed
+
+- `effect` peer dependency is `^4.0.0` (was `~4.0.0 || ~4.1.0`), so a new Effect 4 minor no
+  longer waits for an effect-form release. The form's annotations now sit under string keys
+  (`effect-form/template`, `effect-form/message`, `effect-form/label`, `effect-form/attrs`),
+  the way Effect takes annotations of its own, instead of symbols its types do not cover.
+  The JSON Schema Effect generates is unchanged. `SchemaRepresentation` now carries `label`
+  and `attrs` along; templates and messages, being functions, are still left out. CI also
+  runs against the newest `effect` on every push.
+
 ### Fixed
 
 - `required` is `false` for a field whose key may be absent: under `Schema.optionalKey`, or

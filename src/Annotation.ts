@@ -30,15 +30,15 @@ export type Template<V, Dom, O = unknown> = (locals: Locals<V, O>) => Dom
  */
 export type Message<V> = (value: V) => string | undefined
 
-const TemplateId = Symbol.for('effect-form/annotation/Template')
-const MessageId = Symbol.for('effect-form/annotation/Message')
-const AttrsId = Symbol.for('effect-form/annotation/Attrs')
-const LabelId = Symbol.for('effect-form/annotation/Label')
+// String keys, the way Effect takes annotations of its own; the prefix keeps the form's
+// keys apart from Effect's.
+const TemplateKey = 'effect-form/template'
+const MessageKey = 'effect-form/message'
+const AttrsKey = 'effect-form/attrs'
+const LabelKey = 'effect-form/label'
 
-// Effect types annotation keys as strings; the symbols survive at runtime, and keep the
-// form's keys apart from Effect's own.
-const annotate = <S extends Schema.Top>(self: S, key: symbol, value: unknown): S['Rebuild'] =>
-  self.annotate({ [key]: value } as Schema.Annotations.Bottom<S['Type'], S['~type.parameters']>)
+const annotate = <S extends Schema.Top>(self: S, key: string, value: unknown): S['Rebuild'] =>
+  self.annotate({ [key]: value })
 
 /**
  * Attaches a template to a domain type.
@@ -57,7 +57,7 @@ const annotate = <S extends Schema.Top>(self: S, key: symbol, value: unknown): S
 export const template =
   <V, Dom, O = unknown>(tpl: Template<V, Dom, O>) =>
   <S extends Schema.Top & { readonly Encoded: V }>(self: S): S['Rebuild'] =>
-    annotate(self, TemplateId, tpl)
+    annotate(self, TemplateKey, tpl)
 
 /**
  * Attaches an error message to a domain type. Returning `undefined` keeps the message
@@ -69,7 +69,7 @@ export const template =
 export const message =
   <V>(msg: Message<V>) =>
   <S extends Schema.Top & { readonly Encoded: V }>(self: S): S['Rebuild'] =>
-    annotate(self, MessageId, msg)
+    annotate(self, MessageKey, msg)
 
 /**
  * Default label of a domain type.
@@ -83,7 +83,7 @@ export const message =
 export const label =
   (text: string) =>
   <S extends Schema.Top>(self: S): S['Rebuild'] =>
-    annotate(self, LabelId, text)
+    annotate(self, LabelKey, text)
 
 /**
  * Default attrs of a domain type; the screen adds to them through `options`.
@@ -94,27 +94,27 @@ export const label =
 export const attrs =
   (value: Readonly<Record<string, unknown>>) =>
   <S extends Schema.Top>(self: S): S['Rebuild'] =>
-    annotate(self, AttrsId, value)
+    annotate(self, AttrsKey, value)
 
 /**
  * A node's annotation layers, outermost first. A check takes the annotations given after
  * it, so the last check is the outermost layer and the node's own annotations the innermost.
  */
-type Layer = Readonly<Record<symbol, unknown>>
+type Layer = Readonly<Record<string, unknown>>
 
 const layers = (ast: AST.AST): ReadonlyArray<Layer> => {
   const out: Array<Layer> = []
   for (const check of [...(ast.checks ?? [])].reverse()) {
-    if (check.annotations !== undefined) out.push(check.annotations as Layer)
+    if (check.annotations !== undefined) out.push(check.annotations)
   }
-  if (ast.annotations !== undefined) out.push(ast.annotations as Layer)
+  if (ast.annotations !== undefined) out.push(ast.annotations)
   return out
 }
 
-const has = (layer: Layer, key: symbol): boolean => Object.prototype.hasOwnProperty.call(layer, key)
+const has = (layer: Layer, key: string): boolean => Object.prototype.hasOwnProperty.call(layer, key)
 
 const outermost =
-  <T>(key: symbol) =>
+  <T>(key: string) =>
   (ast: AST.AST): Option.Option<T> => {
     const layer = layers(ast).find(l => has(l, key))
     return layer === undefined ? Option.none() : Option.some(layer[key] as T)
@@ -125,13 +125,13 @@ const outermost =
  * @category Getters
  */
 export const getTemplate: (ast: AST.AST) => Option.Option<Template<never, unknown>> =
-  outermost<Template<never, unknown>>(TemplateId)
+  outermost<Template<never, unknown>>(TemplateKey)
 
 /**
  * @since 0.0.0
  * @category Getters
  */
-export const getMessage: (ast: AST.AST) => Option.Option<Message<never>> = outermost<Message<never>>(MessageId)
+export const getMessage: (ast: AST.AST) => Option.Option<Message<never>> = outermost<Message<never>>(MessageKey)
 
 /**
  * Attrs are a record, so the layers of a node merge instead of shadowing; the outermost
@@ -141,12 +141,12 @@ export const getMessage: (ast: AST.AST) => Option.Option<Message<never>> = outer
  * @category Getters
  */
 export const getAttrs = (ast: AST.AST): Option.Option<Readonly<Record<string, unknown>>> => {
-  const found = layers(ast).filter(l => has(l, AttrsId))
+  const found = layers(ast).filter(l => has(l, AttrsKey))
   return found.length === 0
     ? Option.none()
     : Option.some(
         found.reduceRight<Record<string, unknown>>(
-          (acc, l) => ({ ...acc, ...(l[AttrsId] as Readonly<Record<string, unknown>>) }),
+          (acc, l) => ({ ...acc, ...(l[AttrsKey] as Readonly<Record<string, unknown>>) }),
           {},
         ),
       )
@@ -156,4 +156,4 @@ export const getAttrs = (ast: AST.AST): Option.Option<Readonly<Record<string, un
  * @since 0.0.0
  * @category Getters
  */
-export const getLabel: (ast: AST.AST) => Option.Option<string> = outermost<string>(LabelId)
+export const getLabel: (ast: AST.AST) => Option.Option<string> = outermost<string>(LabelKey)
