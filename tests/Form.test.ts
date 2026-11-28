@@ -430,5 +430,14 @@ describe('Form', () => {
       )
       expect(() => Validation.validate(Schema.Struct({ username: AsyncUsername }), { username: 'free' })).toThrow()
     })
+
+    // An error decoded elsewhere, say by an Effect with services, maps to the same paths.
+    it('turns a SchemaError into issues by path', () => {
+      const decoded = Schema.decodeUnknownResult(Schema.Struct({ a: Schema.String, b: Schema.Number }), {
+        errors: 'all',
+      })({ a: 1, b: 'x' })
+      if (decoded._tag !== 'Failure') throw new Error('expected a failure')
+      expect(Validation.fromSchemaError(decoded.failure).map(i => i.path)).toEqual([['a'], ['b']])
+    })
   })
 })

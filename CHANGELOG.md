@@ -14,6 +14,8 @@ While the major version is `0`, a minor bump may carry a breaking change.
   `Schema.Codec<A, I, never, unknown>` and the `R` type parameter is gone. Before, such a
   schema compiled and `validate` threw at runtime. A schema with an asynchronous check still
   compiles and throws, since its type does not show that it waits.
+- `Validation.fromParseError` is now `Validation.fromSchemaError`, after the
+  `Schema.SchemaError` it takes; Effect 4 has no `ParseError`. The old name is gone.
 
 ### Fixed
 

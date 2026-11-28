@@ -166,7 +166,7 @@ of its own, so nothing Effect writes into a schema's annotations can overwrite i
 |---|---|
 | `Annotation` | `template` / `message` / `label` / `attrs` and their getters |
 | `Form` | `make<Dom>()` → `render(props)` |
-| `Validation` | `validate` → the decoded value, or issues by path |
+| `Validation` | `validate` → the decoded value, or issues by path; `fromSchemaError` → issues from a `SchemaError` |
 | `TypeInfo` | descent through the AST to the domain type |
 | `Locals` | the contract the form hands to a template |
 | `Path` | `equals`, `isPrefix`, `toId`, `toName`, `humanize` |
