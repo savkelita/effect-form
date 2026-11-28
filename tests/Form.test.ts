@@ -1,4 +1,4 @@
-import { Effect, Schema, SchemaTransformation } from 'effect'
+import { Context, Effect, Schema, SchemaGetter, SchemaTransformation } from 'effect'
 import { describe, expect, it } from 'vitest'
 import * as Annotation from '../src/Annotation'
 import * as Form from '../src/Form'
@@ -128,6 +128,25 @@ export const _typedInputs: StructTemplate<string, FormValue> = l =>
 export const _untypedNesting: Form.FieldOptions<string> = {
   fields: { address: { fields: { street: { label: 'x' } } } },
 }
+
+/** A check that asks a service, so decoding the schema needs `Users`. */
+class Users extends Context.Service<Users, { readonly isTaken: (name: string) => boolean }>()('Users') {}
+const FreeUsername = Schema.String.pipe(
+  Schema.decode({
+    decode: SchemaGetter.checkEffect((name: string) =>
+      Effect.gen(function* () {
+        const users = yield* Users
+        return users.isTaken(name) ? 'Username is taken' : undefined
+      }),
+    ),
+    encode: SchemaGetter.passthrough(),
+  }),
+)
+
+/** `validate` is synchronous, so a schema that needs a service does not compile. */
+export const _needsService = () =>
+  // @ts-expect-error decoding needs `Users`
+  Validation.validate(Schema.Struct({ username: FreeUsername }), { username: 'x' })
 
 const draw = (
   v: FormValue = value,
@@ -396,6 +415,20 @@ describe('Form', () => {
       expect(out).toContain('[Text name=name label="Name" required value=null error="This field is required"]')
       // website is optional -> no error
       expect(out).toContain('[Text name=website label="Website" optional value=null]')
+    })
+
+    // The type cannot show that a check waits, so `validate` throws rather than return a
+    // result it does not have.
+    it('throws for a schema with an asynchronous check', () => {
+      const AsyncUsername = Schema.String.pipe(
+        Schema.decode({
+          decode: SchemaGetter.checkEffect((name: string) =>
+            Effect.succeed(name === 'taken' ? 'Username is taken' : undefined).pipe(Effect.delay('10 millis')),
+          ),
+          encode: SchemaGetter.passthrough(),
+        }),
+      )
+      expect(() => Validation.validate(Schema.Struct({ username: AsyncUsername }), { username: 'free' })).toThrow()
     })
   })
 })

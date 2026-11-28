@@ -8,6 +8,13 @@ While the major version is `0`, a minor bump may carry a breaking change.
 
 ## [Unreleased]
 
+### Breaking
+
+- `Validation.validate` takes only a schema whose decoding needs no services: `schema` is a
+  `Schema.Codec<A, I, never, unknown>` and the `R` type parameter is gone. Before, such a
+  schema compiled and `validate` threw at runtime. A schema with an asynchronous check still
+  compiles and throws, since its type does not show that it waits.
+
 ### Fixed
 
 - `required` is `false` for a field whose key may be absent: under `Schema.optionalKey`, or

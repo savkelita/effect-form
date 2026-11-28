@@ -114,6 +114,9 @@ the one Effect produced; returning `undefined` from it keeps Effect's text.
 The library never validates on its own — the screen decides *when* issues are passed to
 `render`, which is what makes "validate on submit" and "validate as you type" the same code.
 
+`validate` is synchronous. A schema whose decoding needs services is a compile error, and
+one with an asynchronous check throws.
+
 ## Fields that need more than a value
 
 Anything past the known option keys reaches the template untouched and arrives typed
