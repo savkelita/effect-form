@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 While the major version is `0`, a minor bump may carry a breaking change.
 
+## [Unreleased]
+
+### Fixed
+
+- `required` is `false` for a field whose key may be absent: under `Schema.optionalKey`, or
+  with a decoding default (`Schema.withDecodingDefaultKey`, `Schema.withDecodingDefault`).
+  Before, only `NullOr` and `optional` (a union with `undefined`) made a field optional, so
+  such a field was drawn as required.
+
 ## [0.2.1] - 2026-11-28
 
 ### Changed
@@ -56,6 +65,7 @@ First public release.
 - `Locals` — the contract a template receives, typed by the form value.
 - `Path` — `equals`, `isPrefix`, `toId`, `toName`, `humanize`.
 
+[unreleased]: https://github.com/savkelita/effect-form/compare/v0.2.1...HEAD
 [0.2.1]: https://github.com/savkelita/effect-form/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/savkelita/effect-form/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/savkelita/effect-form/releases/tag/v0.1.0

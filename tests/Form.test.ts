@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from 'effect'
+import { Effect, Schema, SchemaTransformation } from 'effect'
 import { describe, expect, it } from 'vitest'
 import * as Annotation from '../src/Annotation'
 import * as Form from '../src/Form'
@@ -145,6 +145,30 @@ describe('Form', () => {
 
     it('finds the template through NullOr, and knows the field is not required', () => {
       expect(draw()).toContain('[Text name=website label="Website" optional value=null]')
+    })
+
+    // `optionalKey` puts no union around the type: the key itself may be absent.
+    it('knows a field under optionalKey is not required', () => {
+      const v: { readonly nickname?: string | null } = {}
+      const out = render({
+        schema: Schema.Struct({ nickname: Schema.optionalKey(Name) }),
+        value: v,
+        onChange: () => {},
+        options: { template: layout<{ readonly nickname?: string | null }>('nickname') },
+      })
+      expect(out).toContain('[Text name=nickname label="Nickname" optional value=undefined]')
+    })
+
+    // A decoding default makes the key optional on the encoded side, the side the form holds.
+    it('knows a field with a decoding default is not required', () => {
+      const v: { readonly nickname?: string | null } = {}
+      const out = render({
+        schema: Schema.Struct({ nickname: Name.pipe(Schema.withDecodingDefaultKey(Effect.succeed('anonymous'))) }),
+        value: v,
+        onChange: () => {},
+        options: { template: layout<{ readonly nickname?: string | null }>('nickname') },
+      })
+      expect(out).toContain('[Text name=nickname label="Nickname" optional value=undefined]')
     })
 
     it('finds the template through filter', () => {

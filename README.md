@@ -140,7 +140,8 @@ An annotation stays where it was written and does not move onto a wrapper: with
 `Schema.NullOr(Name)` it sits on the union member, with `Name.pipe(Schema.check(...))` on
 the checks of `Name`. `TypeInfo.getTypeInfo` descends through checks, transformations,
 suspends and nullable unions until it finds a template, remembering whether it passed
-through a nullable — that is where `required` comes from.
+through a nullable. That, or a key that may be absent (`Schema.optionalKey`, a decoding
+default), is where `required` comes from.
 
 Through a transformation the descent goes towards the **encoded** side — that is what the
 form holds and what error paths refer to.

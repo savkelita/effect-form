@@ -20,7 +20,10 @@ export interface LocalsBase {
   readonly hasError: boolean
   readonly error: string | undefined
   readonly disabled: boolean
-  /** `false` when the field was reached through `NullOr` / `optional`. */
+  /**
+   * `false` when the field may be left empty: reached through `NullOr` / `optional`, or its
+   * key may be absent (`optionalKey`, a decoding default).
+   */
   readonly required: boolean
   readonly attrs: Readonly<Record<string, unknown>>
   readonly config: Readonly<Record<string, unknown>>
