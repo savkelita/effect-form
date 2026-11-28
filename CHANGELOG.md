@@ -30,6 +30,9 @@ While the major version is `0`, a minor bump may carry a breaking change.
   The JSON Schema Effect generates is unchanged. `SchemaRepresentation` now carries `label`
   and `attrs` along; templates and messages, being functions, are still left out. CI also
   runs against the newest `effect`, on every push and once a week.
+- `Form` draws a struct's field the first time the layout reads it from `locals.inputs`,
+  and once. A field the layout leaves out, such as an `id` or a `_tag`, no longer needs a
+  template, and its template, if it has one, does not run.
 
 ### Fixed
 

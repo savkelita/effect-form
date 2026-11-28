@@ -364,6 +364,29 @@ describe('Form', () => {
       )
     })
 
+    it('draws only the fields the layout reads, so a left-out one needs no template', () => {
+      const out = render({
+        schema: Schema.Struct({ id: Schema.Number, name: Name }),
+        value: { id: 1, name: 'Acme' },
+        onChange: () => {},
+        options: { template: layout<{ id: number; name: string | null }>('name') },
+      })
+      expect(out).toBe('<form>[Text name=name label="Name" required value="Acme"]</>')
+    })
+
+    it('draws a field once, however often the layout reads it', () => {
+      let calls = 0
+      const Counted = Schema.String.pipe(Annotation.template((_: Locals<string | null>) => `[${++calls}]`))
+      const out = render({
+        schema: Schema.Struct({ x: Counted }),
+        value: { x: 'a' },
+        onChange: () => {},
+        options: { template: l => `${l.inputs.x}${l.inputs.x}` },
+      })
+      expect(out).toBe('[1][1]')
+      expect(calls).toBe(1)
+    })
+
     it('fails with a clear message when a container has no layout', () => {
       expect(() => render({ schema: Schema.Struct({ name: Name }), value, onChange: () => {} })).toThrow(
         /no template/,

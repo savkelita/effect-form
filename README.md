@@ -158,7 +158,8 @@ chain, so a check can give the narrower rule its own message; `attrs` merge per 
 
 Whether a node is a **leaf** is decided by the domain type carrying a template. Everything
 else that is a struct is a **container**, and a container must be given a layout through
-`options.template`.
+`options.template`. A field is drawn the first time the layout reads it from
+`locals.inputs`, so one the layout leaves out — an `id`, a `_tag` — needs no template.
 
 **The label deliberately does not go through `Schema.annotate({ title })`** — it has a key
 of its own, so nothing Effect writes into a schema's annotations can overwrite it. Hence
