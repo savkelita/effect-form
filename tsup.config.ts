@@ -7,7 +7,6 @@ export default defineConfig({
     'src/Form.ts',
     'src/Locals.ts',
     'src/Path.ts',
-    'src/TypeInfo.ts',
     'src/Validation.ts',
   ],
   format: ['esm'],

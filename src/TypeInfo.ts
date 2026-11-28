@@ -5,7 +5,10 @@
  * `Schema.NullOr(Name)` they sit on the union member, with a transformation on the
  * encoded side. Without this descent neither would find its template.
  *
- * @since 0.0.0
+ * Not in the package's exports: it follows Effect's AST, which the public API should not
+ * be tied to.
+ *
+ * @internal
  */
 import { Option, SchemaAST as AST } from 'effect'
 import * as Annotation from './Annotation'

@@ -52,10 +52,6 @@
       "types": "./dist/Path.d.ts",
       "default": "./dist/Path.js"
     },
-    "./TypeInfo": {
-      "types": "./dist/TypeInfo.d.ts",
-      "default": "./dist/TypeInfo.js"
-    },
     "./Validation": {
       "types": "./dist/Validation.d.ts",
       "default": "./dist/Validation.js"

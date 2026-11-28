@@ -20,6 +20,9 @@ While the major version is `0`, a minor bump may carry a breaking change.
   `props` and arrives as `locals.props` (before, any extra key was spread into the locals).
   A misspelt option such as `lable` is now a compile error. `Locals<V, O>` and
   `StructLocals<Dom, V, O>` carry `O` as `props`.
+- `TypeInfo` is no longer exported, neither as `effect-form/TypeInfo` nor from the package
+  root. It is the form's descent through Effect's AST, and the public API should not be tied
+  to that AST; the form and `Validation` use it as before.
 
 ### Changed
 
