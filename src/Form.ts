@@ -2,7 +2,7 @@
  * The form: give it a `Schema.Struct` built out of domain types and it draws the fields.
  *
  * The screen does not choose widgets — the widget already sits on the domain type. The
- * screen gives labels, the layout, and the `props` a widget asks for.
+ * screen gives labels, the layout, and any extra options a widget asks for.
  *
  * @since 0.0.0
  */
@@ -32,9 +32,8 @@ export type Fields<Dom, V> = unknown extends V
  * Options the screen gives one field. `V` is that field's value, so `fields` and
  * `template` know its keys.
  *
- * Closed, so a misspelt option is a compile error. Whatever a domain type's template needs
- * beyond the value — a combo's `model`, say — goes in `props` and reaches the template
- * untouched, without a line of support in the library.
+ * Open type: anything past the known keys reaches the template untouched, so a combo can
+ * be handed its `model` and `onChange` without a line of support in the library.
  *
  * @since 0.0.0
  * @category Model
@@ -44,14 +43,13 @@ export interface FieldOptions<Dom, V = unknown> {
   readonly disabled?: boolean
   readonly attrs?: Readonly<Record<string, unknown>>
   readonly config?: Readonly<Record<string, unknown>>
-  /** What the template needs beyond the value; it arrives as `locals.props`. */
-  readonly props?: Readonly<Record<string, unknown>>
   /**
    * Container layout. Required — the library has no default look, and children arrive as
    * `locals.inputs.<name>`. The widget of a leaf is not here: it sits on the domain type.
    */
   readonly template?: StructTemplate<Dom, V>
   readonly fields?: Fields<Dom, V>
+  readonly [key: string]: unknown
 }
 
 /**
@@ -87,6 +85,12 @@ export interface RenderProps<A, I, R, V, Dom> {
 
 const record = (value: unknown): Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+
+/** Everything the screen wrote except what the walker itself consumes. */
+const extras = <Dom>(options: FieldOptions<Dom>): Readonly<Record<string, unknown>> => {
+  const { fields, template, ...rest } = options
+  return rest
+}
 
 /**
  * Fixes `Dom` for the application. Takes nothing — the library has no default look.
@@ -137,12 +141,11 @@ export const make = <Dom>() => {
       required: !info.isMaybe,
       attrs: { ...Option.getOrElse(info.attrs, () => ({})), ...options.attrs },
       config: options.config ?? {},
-      props: options.props ?? {},
     }
 
     // Whether a node is a leaf is decided by the domain type, not by the screen.
     if (Option.isSome(info.template)) {
-      const locals = { ...base, value, onChange } as unknown as Locals<never, never>
+      const locals = { ...extras(options), ...base, value, onChange } as unknown as Locals<never, never>
       return (info.template.value as unknown as Annotation.Template<never, Dom, never>)(locals)
     }
 
@@ -177,7 +180,7 @@ export const make = <Dom>() => {
         })
       }
 
-      return layout({ ...base, inputs } as StructLocals<Dom>)
+      return layout({ ...extras(options), ...base, inputs } as StructLocals<Dom>)
     }
 
     return missing(path, info.innerAst._tag)

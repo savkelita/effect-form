@@ -93,9 +93,9 @@ const view = (value: FormValue, issues: ReadonlyArray<Validation.Issue>) =>
   render({ schema: vForm, value, onChange: save, options, issues })
 ```
 
-`fields` and `locals.inputs` are keyed by the form value and the options are a closed type,
-so a typo in either is a compile error. A field's `onChange` gives back the **whole new
-form value**, so the application keeps one value and no per-field state.
+`fields` and `locals.inputs` are keyed by the form value, so a typo is a compile error. A
+field's `onChange` gives back the **whole new form value**, so the application keeps one
+value and no per-field state.
 
 ## Validation
 
@@ -120,21 +120,18 @@ one with an asynchronous check throws.
 
 ## Fields that need more than a value
 
-Whatever a template needs beyond the value goes in the field's `props`, reaches the
-template untouched as `locals.props`, and arrives typed through `Locals<V, O>`:
+Anything past the known option keys reaches the template untouched and arrives typed
+through `Locals<V, O>`:
 
 ```tsx
-// the domain type declares what it needs, and reads it from l.props
+// the domain type declares what it needs
 type ComboOptions = { readonly model: Combo.Model; readonly onMsg: (msg: Combo.Msg) => void }
 
 const comboField = (l: Locals<Value | null, ComboOptions>): ReactNode => …
 
 // the screen hands it over
 fields: {
-  municipality: {
-    label: 'Municipality',
-    props: { model: model.combo, onMsg: msg => dispatch(comboMsg(msg)) },
-  },
+  municipality: { label: 'Municipality', model: model.combo, onMsg: msg => dispatch(comboMsg(msg)) },
 }
 ```
 

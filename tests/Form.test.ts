@@ -44,7 +44,7 @@ const TaxId = Schema.String.pipe(
   Annotation.template(text<string | null>('Text')),
 )
 
-// A domain type the screen sends props to — a combo.
+// A domain type the screen sends extra options to — a combo.
 interface ComboOptions {
   readonly model: string
   readonly onChangeCombo: (msg: string) => void
@@ -54,8 +54,8 @@ type MunicipalityValue = typeof MunicipalityValue.Type
 
 const Municipality = MunicipalityValue.pipe(
   Annotation.template((l: Locals<MunicipalityValue, ComboOptions>) => {
-    l.props.onChangeCombo('filter')
-    return `[Combo name=${l.name} model=${l.props.model} value=${JSON.stringify(l.value)}]`
+    l.onChangeCombo('filter')
+    return `[Combo name=${l.name} model=${l.model} value=${JSON.stringify(l.value)}]`
   }),
   Annotation.message(() => 'Pick a municipality'),
 )
@@ -104,7 +104,8 @@ const options: Form.FieldOptions<string, FormValue> = {
     stateShare: { label: 'State share (%)' },
     municipality: {
       label: 'Municipality',
-      props: { model: 'combo-model', onChangeCombo: (msg: string) => comboMsgs.push(msg) },
+      model: 'combo-model',
+      onChangeCombo: (msg: string) => comboMsgs.push(msg),
     },
   },
 }
@@ -116,13 +117,6 @@ export const _typedFields: Form.FieldOptions<string, FormValue> = {
   fields: {
     // @ts-expect-error no field named "namee"
     namee: { label: 'x' },
-  },
-}
-
-export const _closedOptions: Form.FieldOptions<string, FormValue> = {
-  fields: {
-    // @ts-expect-error no option named "lable"; what a template needs beyond the value goes in `props`
-    name: { lable: 'x' },
   },
 }
 
@@ -343,7 +337,7 @@ describe('Form', () => {
   })
 
   describe('options the screen sends to a field', () => {
-    it('passes props to the template untouched', () => {
+    it('passes unknown keys to the template untouched', () => {
       comboMsgs.length = 0
       expect(draw()).toContain('[Combo name=municipality model=combo-model')
       expect(comboMsgs).toEqual(['filter'])

@@ -1,8 +1,8 @@
 /**
  * The contract the form hands to a template.
  *
- * `O` is what the screen put in that field's `props`; it arrives typed as `locals.props`,
- * so a template never has to reach back into the form to get it.
+ * `O` are the options the screen gave that field; they arrive typed, so a template
+ * never has to reach back into the form to get them.
  *
  * @since 0.0.0
  */
@@ -36,8 +36,7 @@ export interface LocalsBase {
 export type Locals<A, O = unknown> = LocalsBase & {
   readonly value: A
   readonly onChange: (value: A) => void
-  readonly props: O
-}
+} & O
 
 /**
  * Children, keyed by the form value; each is drawn the first time it is read, and once. An
@@ -58,8 +57,7 @@ export type Inputs<Dom, V> = unknown extends V
  */
 export type StructLocals<Dom, V = unknown, O = unknown> = LocalsBase & {
   readonly inputs: Inputs<Dom, V>
-  readonly props: O
-}
+} & O
 
 /**
  * @since 0.0.0
