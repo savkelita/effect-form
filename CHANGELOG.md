@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 While the major version is `0`, a minor bump may carry a breaking change.
 
+## [Unreleased]
+
+### Changed
+
+- `effect` peer dependency is `~4.0.0 || ~4.1.0` (was `~4.0.0`), so effect-form installs
+  next to Effect 4.1. It is tested on 4.0.0, the lowest version the range allows, and on
+  4.1.5, now the dev dependency; CI runs both on every Node version. The range still grows
+  one minor at a time: the form keeps its annotations under symbol keys, which Effect's
+  annotation types (keyed by string) do not cover, so each minor is checked before it is
+  allowed.
+
 ## [0.2.0] - 2026-10-19
 
 Requires Effect 4.0 (`effect` `~4.0.0`).
@@ -45,5 +56,6 @@ First public release.
 - `Locals` — the contract a template receives, typed by the form value.
 - `Path` — `equals`, `isPrefix`, `toId`, `toName`, `humanize`.
 
+[unreleased]: https://github.com/savkelita/effect-form/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/savkelita/effect-form/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/savkelita/effect-form/releases/tag/v0.1.0
