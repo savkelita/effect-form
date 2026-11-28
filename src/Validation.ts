@@ -34,12 +34,13 @@ const isSegment = (k: unknown): k is Path.Segment => typeof k === 'string' || ty
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1()
 
 /**
- * `SchemaError` -> errors by path.
+ * `SchemaError` -> errors by path, with Effect's own messages: a domain type's
+ * `Annotation.message` is applied only by `validate`.
  *
- * @since 0.0.0
+ * @since 0.3.0
  * @category Constructors
  */
-export const fromParseError = (error: Schema.SchemaError): ReadonlyArray<Issue> =>
+export const fromSchemaError = (error: Schema.SchemaError): ReadonlyArray<Issue> =>
   formatter(error.issue).issues.map(i => ({
     path: (i.path ?? []).filter(isSegment),
     message: i.message,
@@ -113,17 +114,18 @@ const valueAt = (value: unknown, path: Path.Path): unknown =>
  * `{ errors: 'all' }` is required — Effect short-circuits on the first error by default,
  * which would light up a single field per form.
  *
+ * Synchronous: a schema whose decoding needs services does not compile, and one with an
+ * asynchronous check throws, because its type does not show that it waits.
+ *
  * @since 0.0.0
  * @category Constructors
  */
-export const validate = <A, I, R>(schema: Schema.Codec<A, I, R, unknown>, value: unknown): Result<A> => {
-  const decoded = Schema.decodeUnknownResult(schema as Schema.Codec<A, I, never, unknown>, {
-    errors: 'all',
-  })(value)
+export const validate = <A, I>(schema: Schema.Codec<A, I, never, unknown>, value: unknown): Result<A> => {
+  const decoded = Schema.decodeUnknownResult(schema, { errors: 'all' })(value)
   return decoded._tag === 'Failure'
     ? {
         isValid: false as const,
-        issues: dedupe(overrideMessages(schema.ast, fromParseError(decoded.failure), value)),
+        issues: dedupe(overrideMessages(schema.ast, fromSchemaError(decoded.failure), value)),
       }
     : { isValid: true as const, value: decoded.success }
 }

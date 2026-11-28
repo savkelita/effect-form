@@ -5,7 +5,10 @@
  * `Schema.NullOr(Name)` they sit on the union member, with a transformation on the
  * encoded side. Without this descent neither would find its template.
  *
- * @since 0.0.0
+ * Not in the package's exports: it follows Effect's AST, which the public API should not
+ * be tied to.
+ *
+ * @internal
  */
 import { Option, SchemaAST as AST } from 'effect'
 import * as Annotation from './Annotation'
@@ -19,7 +22,7 @@ export interface TypeInfo {
   readonly ast: AST.AST
   /** The domain type that was reached — the one carrying the template. */
   readonly innerAst: AST.AST
-  /** Reached through `NullOr` / `optional` — the field may be left empty. */
+  /** Reached through `NullOr` / `optional`, or its key may be absent — the field may be left empty. */
   readonly isMaybe: boolean
   readonly template: Option.Option<Annotation.Template<never, unknown>>
   readonly message: Option.Option<Annotation.Message<never>>
@@ -29,6 +32,13 @@ export interface TypeInfo {
 
 /** `null` and `undefined` union members are a wrapper, not a choice. */
 const isNullish = (ast: AST.AST): boolean => AST.isUndefined(ast) || AST.isNull(ast)
+
+/**
+ * The key itself may be absent, with no union around the type: `optionalKey` marks the
+ * property, a decoding default marks only the encoded side — the side the form holds.
+ */
+const isOptionalKey = (ast: AST.AST): boolean =>
+  AST.isOptional(ast) || (ast.encoding ?? []).some(link => AST.isOptional(link.to))
 
 const hasTemplate = (ast: AST.AST): boolean => Option.isSome(Annotation.getTemplate(ast))
 
@@ -60,7 +70,7 @@ const mergedAttrs = (chain: ReadonlyArray<AST.AST>): Option.Option<Readonly<Reco
 export const getTypeInfo = (ast: AST.AST): TypeInfo => {
   const chain: Array<AST.AST> = [ast]
   let current = ast
-  let isMaybe = false
+  let isMaybe = isOptionalKey(ast)
   let links: ReadonlyArray<AST.Link> = []
 
   for (;;) {

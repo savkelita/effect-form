@@ -20,7 +20,10 @@ export interface LocalsBase {
   readonly hasError: boolean
   readonly error: string | undefined
   readonly disabled: boolean
-  /** `false` when the field was reached through `NullOr` / `optional`. */
+  /**
+   * `false` when the field may be left empty: reached through `NullOr` / `optional`, or its
+   * key may be absent (`optionalKey`, a decoding default).
+   */
   readonly required: boolean
   readonly attrs: Readonly<Record<string, unknown>>
   readonly config: Readonly<Record<string, unknown>>
@@ -36,7 +39,8 @@ export type Locals<A, O = unknown> = LocalsBase & {
 } & O
 
 /**
- * Already drawn children, keyed by the form value. An open record while `V` is unknown.
+ * Children, keyed by the form value; each is drawn the first time it is read, and once. An
+ * open record while `V` is unknown.
  *
  * @since 0.0.0
  * @category Model
@@ -46,7 +50,7 @@ export type Inputs<Dom, V> = unknown extends V
   : { readonly [K in keyof V]-?: Dom }
 
 /**
- * Locals of a container. Children arrive drawn — `locals.inputs.pib`.
+ * Locals of a container. Children arrive through `locals.inputs.pib`, drawn when read.
  *
  * @since 0.0.0
  * @category Model

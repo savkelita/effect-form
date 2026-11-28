@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from 'effect'
+import { Context, Effect, Schema, SchemaGetter, SchemaTransformation } from 'effect'
 import { describe, expect, it } from 'vitest'
 import * as Annotation from '../src/Annotation'
 import * as Form from '../src/Form'
@@ -129,6 +129,25 @@ export const _untypedNesting: Form.FieldOptions<string> = {
   fields: { address: { fields: { street: { label: 'x' } } } },
 }
 
+/** A check that asks a service, so decoding the schema needs `Users`. */
+class Users extends Context.Service<Users, { readonly isTaken: (name: string) => boolean }>()('Users') {}
+const FreeUsername = Schema.String.pipe(
+  Schema.decode({
+    decode: SchemaGetter.checkEffect((name: string) =>
+      Effect.gen(function* () {
+        const users = yield* Users
+        return users.isTaken(name) ? 'Username is taken' : undefined
+      }),
+    ),
+    encode: SchemaGetter.passthrough(),
+  }),
+)
+
+/** `validate` is synchronous, so a schema that needs a service does not compile. */
+export const _needsService = () =>
+  // @ts-expect-error decoding needs `Users`
+  Validation.validate(Schema.Struct({ username: FreeUsername }), { username: 'x' })
+
 const draw = (
   v: FormValue = value,
   extra?: { readonly ctx?: Partial<Form.Ctx>; readonly issues?: ReadonlyArray<Validation.Issue> },
@@ -145,6 +164,30 @@ describe('Form', () => {
 
     it('finds the template through NullOr, and knows the field is not required', () => {
       expect(draw()).toContain('[Text name=website label="Website" optional value=null]')
+    })
+
+    // `optionalKey` puts no union around the type: the key itself may be absent.
+    it('knows a field under optionalKey is not required', () => {
+      const v: { readonly nickname?: string | null } = {}
+      const out = render({
+        schema: Schema.Struct({ nickname: Schema.optionalKey(Name) }),
+        value: v,
+        onChange: () => {},
+        options: { template: layout<{ readonly nickname?: string | null }>('nickname') },
+      })
+      expect(out).toContain('[Text name=nickname label="Nickname" optional value=undefined]')
+    })
+
+    // A decoding default makes the key optional on the encoded side, the side the form holds.
+    it('knows a field with a decoding default is not required', () => {
+      const v: { readonly nickname?: string | null } = {}
+      const out = render({
+        schema: Schema.Struct({ nickname: Name.pipe(Schema.withDecodingDefaultKey(Effect.succeed('anonymous'))) }),
+        value: v,
+        onChange: () => {},
+        options: { template: layout<{ readonly nickname?: string | null }>('nickname') },
+      })
+      expect(out).toContain('[Text name=nickname label="Nickname" optional value=undefined]')
     })
 
     it('finds the template through filter', () => {
@@ -170,6 +213,14 @@ describe('Form', () => {
         options: { template: layout('taxId') },
       })
       expect(out).toContain('label="Tax ID №"')
+    })
+
+    // A domain type is often shared with an API, so the form's annotations must stay out of
+    // the JSON Schema Effect generates from it.
+    it('keeps its annotations out of the JSON Schema', () => {
+      const doc = Schema.toJsonSchemaDocument(Schema.Struct({ taxId: TaxId }))
+      expect(JSON.stringify(doc)).not.toContain('effect-form')
+      expect(JSON.stringify(doc)).toContain('"taxId"')
     })
 
     it('passes the whole tree through the struct template', () => {
@@ -307,6 +358,29 @@ describe('Form', () => {
       )
     })
 
+    it('draws only the fields the layout reads, so a left-out one needs no template', () => {
+      const out = render({
+        schema: Schema.Struct({ id: Schema.Number, name: Name }),
+        value: { id: 1, name: 'Acme' },
+        onChange: () => {},
+        options: { template: layout<{ id: number; name: string | null }>('name') },
+      })
+      expect(out).toBe('<form>[Text name=name label="Name" required value="Acme"]</>')
+    })
+
+    it('draws a field once, however often the layout reads it', () => {
+      let calls = 0
+      const Counted = Schema.String.pipe(Annotation.template((_: Locals<string | null>) => `[${++calls}]`))
+      const out = render({
+        schema: Schema.Struct({ x: Counted }),
+        value: { x: 'a' },
+        onChange: () => {},
+        options: { template: l => `${l.inputs.x}${l.inputs.x}` },
+      })
+      expect(out).toBe('[1][1]')
+      expect(calls).toBe(1)
+    })
+
     it('fails with a clear message when a container has no layout', () => {
       expect(() => render({ schema: Schema.Struct({ name: Name }), value, onChange: () => {} })).toThrow(
         /no template/,
@@ -372,6 +446,29 @@ describe('Form', () => {
       expect(out).toContain('[Text name=name label="Name" required value=null error="This field is required"]')
       // website is optional -> no error
       expect(out).toContain('[Text name=website label="Website" optional value=null]')
+    })
+
+    // The type cannot show that a check waits, so `validate` throws rather than return a
+    // result it does not have.
+    it('throws for a schema with an asynchronous check', () => {
+      const AsyncUsername = Schema.String.pipe(
+        Schema.decode({
+          decode: SchemaGetter.checkEffect((name: string) =>
+            Effect.succeed(name === 'taken' ? 'Username is taken' : undefined).pipe(Effect.delay('10 millis')),
+          ),
+          encode: SchemaGetter.passthrough(),
+        }),
+      )
+      expect(() => Validation.validate(Schema.Struct({ username: AsyncUsername }), { username: 'free' })).toThrow()
+    })
+
+    // An error decoded elsewhere, say by an Effect with services, maps to the same paths.
+    it('turns a SchemaError into issues by path', () => {
+      const decoded = Schema.decodeUnknownResult(Schema.Struct({ a: Schema.String, b: Schema.Number }), {
+        errors: 'all',
+      })({ a: 1, b: 'x' })
+      if (decoded._tag !== 'Failure') throw new Error('expected a failure')
+      expect(Validation.fromSchemaError(decoded.failure).map(i => i.path)).toEqual([['a'], ['b']])
     })
   })
 })

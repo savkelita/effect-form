@@ -149,7 +149,8 @@ export const make = <Dom>() => {
       return (info.template.value as unknown as Annotation.Template<never, Dom, never>)(locals)
     }
 
-    // No template on the type: a container. Children are drawn, then handed to the layout.
+    // No template on the type: a container. A child is drawn the first time the layout reads
+    // it, and once: a field the layout leaves out needs no template, and its own never runs.
     if (AST.isObjects(info.innerAst)) {
       const layout = options.template
       if (layout === undefined) return missing(path, 'Struct')
@@ -160,15 +161,23 @@ export const make = <Dom>() => {
 
       for (const ps of info.innerAst.propertySignatures) {
         const key = String(ps.name)
-        inputs[key] = walk(
-          ps.type,
-          parent[key],
-          childValue => onChange({ ...parent, [key]: childValue }),
-          fieldOptions[key] ?? {},
-          issues,
-          [...path, key],
-          ctx,
-        )
+        // Boxed, so a template that draws nothing (`null`) is still drawn only once.
+        let drawn: { readonly dom: Dom } | undefined
+        Object.defineProperty(inputs, key, {
+          enumerable: true,
+          get: () =>
+            (drawn ??= {
+              dom: walk(
+                ps.type,
+                parent[key],
+                childValue => onChange({ ...parent, [key]: childValue }),
+                fieldOptions[key] ?? {},
+                issues,
+                [...path, key],
+                ctx,
+              ),
+            }).dom,
+        })
       }
 
       return layout({ ...extras(options), ...base, inputs } as StructLocals<Dom>)

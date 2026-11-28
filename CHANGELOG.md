@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 While the major version is `0`, a minor bump may carry a breaking change.
 
+## [Unreleased]
+
+### Breaking
+
+- `Validation.validate` takes only a schema whose decoding needs no services: `schema` is a
+  `Schema.Codec<A, I, never, unknown>` and the `R` type parameter is gone. Before, such a
+  schema compiled and `validate` threw at runtime. A schema with an asynchronous check still
+  compiles and throws, since its type does not show that it waits.
+- `Validation.fromParseError` is now `Validation.fromSchemaError`, after the
+  `Schema.SchemaError` it takes; Effect 4 has no `ParseError`. The old name is gone.
+- `TypeInfo` is no longer exported, neither as `effect-form/TypeInfo` nor from the package
+  root. It is the form's descent through Effect's AST, and the public API should not be tied
+  to that AST; the form and `Validation` use it as before.
+
+### Changed
+
+- `effect` peer dependency is `^4.0.0` (was `~4.0.0 || ~4.1.0`), so a new Effect 4 minor no
+  longer waits for an effect-form release. The form's annotations now sit under string keys
+  (`effect-form/template`, `effect-form/message`, `effect-form/label`, `effect-form/attrs`),
+  the way Effect takes annotations of its own, instead of symbols its types do not cover.
+  The JSON Schema Effect generates is unchanged. `SchemaRepresentation` now carries `label`
+  and `attrs` along; templates and messages, being functions, are still left out. CI also
+  runs against the newest `effect`, on every push and once a week.
+- `Form` draws a struct's field the first time the layout reads it from `locals.inputs`,
+  and once. A field the layout leaves out, such as an `id` or a `_tag`, no longer needs a
+  template, and its template, if it has one, does not run.
+
+### Fixed
+
+- `required` is `false` for a field whose key may be absent: under `Schema.optionalKey`, or
+  with a decoding default (`Schema.withDecodingDefaultKey`, `Schema.withDecodingDefault`).
+  Before, only `NullOr` and `optional` (a union with `undefined`) made a field optional, so
+  such a field was drawn as required.
+
 ## [0.2.1] - 2026-11-28
 
 ### Changed
@@ -56,6 +90,7 @@ First public release.
 - `Locals` — the contract a template receives, typed by the form value.
 - `Path` — `equals`, `isPrefix`, `toId`, `toName`, `humanize`.
 
+[unreleased]: https://github.com/savkelita/effect-form/compare/v0.2.1...HEAD
 [0.2.1]: https://github.com/savkelita/effect-form/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/savkelita/effect-form/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/savkelita/effect-form/releases/tag/v0.1.0

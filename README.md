@@ -11,8 +11,9 @@ wants and how they are arranged.
   moment it is defined.
 - **No state.** The application holds the form value and decides when to validate.
 
-> **Status: pre-alpha.** Drawing and validation work and are covered by tests. Lists and
-> the form lifecycle are not there yet.
+> **Status: beta.** Drawing and validation are covered by tests, and the API is settling
+> toward 1.0. Not there yet: lists (`Schema.Array`), unions of structs, and the form
+> lifecycle.
 
 ## Install
 
@@ -20,8 +21,8 @@ wants and how they are arranged.
 npm install effect-form effect
 ```
 
-`effect` is a peer dependency (`~4.0.0 || ~4.1.0`). The package is ESM only, like Effect 4,
-and needs Node `^20.19.0 || >=22.12.0`.
+`effect` is a peer dependency (`^4.0.0`). The package is ESM only, like Effect 4, and needs
+Node `^20.19.0 || >=22.12.0`.
 
 ## A domain type — defined once
 
@@ -92,8 +93,8 @@ const view = (value: FormValue, issues: ReadonlyArray<Validation.Issue>) =>
   render({ schema: vForm, value, onChange: save, options, issues })
 ```
 
-`fields` and `locals.inputs` are keyed by the form value, so a typo is a compile error.
-A field's `onChange` gives back the **whole new form value**, so the application keeps one
+`fields` and `locals.inputs` are keyed by the form value, so a typo is a compile error. A
+field's `onChange` gives back the **whole new form value**, so the application keeps one
 value and no per-field state.
 
 ## Validation
@@ -113,6 +114,9 @@ the one Effect produced; returning `undefined` from it keeps Effect's text.
 
 The library never validates on its own — the screen decides *when* issues are passed to
 `render`, which is what makes "validate on submit" and "validate as you type" the same code.
+
+`validate` is synchronous. A schema whose decoding needs services is a compile error, and
+one with an asynchronous check throws.
 
 ## Fields that need more than a value
 
@@ -138,9 +142,10 @@ in without a line of support in the library.
 
 An annotation stays where it was written and does not move onto a wrapper: with
 `Schema.NullOr(Name)` it sits on the union member, with `Name.pipe(Schema.check(...))` on
-the checks of `Name`. `TypeInfo.getTypeInfo` descends through checks, transformations,
-suspends and nullable unions until it finds a template, remembering whether it passed
-through a nullable — that is where `required` comes from.
+the checks of `Name`. The form descends through checks, transformations, suspends and
+nullable unions until it finds a template, remembering whether it passed through a
+nullable. That, or a key that may be absent (`Schema.optionalKey`, a decoding default), is
+where `required` comes from.
 
 Through a transformation the descent goes towards the **encoded** side — that is what the
 form holds and what error paths refer to.
@@ -150,7 +155,8 @@ chain, so a check can give the narrower rule its own message; `attrs` merge per 
 
 Whether a node is a **leaf** is decided by the domain type carrying a template. Everything
 else that is a struct is a **container**, and a container must be given a layout through
-`options.template`.
+`options.template`. A field is drawn the first time the layout reads it from
+`locals.inputs`, so one the layout leaves out — an `id`, a `_tag` — needs no template.
 
 **The label deliberately does not go through `Schema.annotate({ title })`** — it has a key
 of its own, so nothing Effect writes into a schema's annotations can overwrite it. Hence
@@ -162,8 +168,7 @@ of its own, so nothing Effect writes into a schema's annotations can overwrite i
 |---|---|
 | `Annotation` | `template` / `message` / `label` / `attrs` and their getters |
 | `Form` | `make<Dom>()` → `render(props)` |
-| `Validation` | `validate` → the decoded value, or issues by path |
-| `TypeInfo` | descent through the AST to the domain type |
+| `Validation` | `validate` → the decoded value, or issues by path; `fromSchemaError` → issues from a `SchemaError` |
 | `Locals` | the contract the form hands to a template |
 | `Path` | `equals`, `isPrefix`, `toId`, `toName`, `humanize` |
 
