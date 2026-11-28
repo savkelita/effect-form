@@ -11,8 +11,9 @@ wants and how they are arranged.
   moment it is defined.
 - **No state.** The application holds the form value and decides when to validate.
 
-> **Status: pre-alpha.** Drawing and validation work and are covered by tests. Lists and
-> the form lifecycle are not there yet.
+> **Status: beta.** Drawing and validation are covered by tests, and the API is settling
+> toward 1.0. Not there yet: lists (`Schema.Array`), unions of structs, and the form
+> lifecycle.
 
 ## Install
 
@@ -93,9 +94,8 @@ const view = (value: FormValue, issues: ReadonlyArray<Validation.Issue>) =>
 ```
 
 `fields` and `locals.inputs` are keyed by the form value and the options are a closed type,
-so a typo in either is a compile error.
-A field's `onChange` gives back the **whole new form value**, so the application keeps one
-value and no per-field state.
+so a typo in either is a compile error. A field's `onChange` gives back the **whole new
+form value**, so the application keeps one value and no per-field state.
 
 ## Validation
 
@@ -145,10 +145,10 @@ in without a line of support in the library.
 
 An annotation stays where it was written and does not move onto a wrapper: with
 `Schema.NullOr(Name)` it sits on the union member, with `Name.pipe(Schema.check(...))` on
-the checks of `Name`. The form descends through checks, transformations,
-suspends and nullable unions until it finds a template, remembering whether it passed
-through a nullable. That, or a key that may be absent (`Schema.optionalKey`, a decoding
-default), is where `required` comes from.
+the checks of `Name`. The form descends through checks, transformations, suspends and
+nullable unions until it finds a template, remembering whether it passed through a
+nullable. That, or a key that may be absent (`Schema.optionalKey`, a decoding default), is
+where `required` comes from.
 
 Through a transformation the descent goes towards the **encoded** side — that is what the
 form holds and what error paths refer to.
